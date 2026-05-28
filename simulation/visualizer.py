@@ -1,7 +1,25 @@
 import pygame
+import pygame.freetype
 import numpy as np
 import time
 from collections import deque
+
+class FreetypeFont:
+    """Adapter minimal para usar pygame.freetype con la API de pygame.font."""
+    def __init__(self, name, size, bold=False):
+        self.font = pygame.freetype.SysFont(name, size, bold=bold)
+        self.line_height = int(size * 1.25)
+
+    def render(self, text, antialias, color):
+        surface, _ = self.font.render(text, color)
+        return surface
+
+    def size(self, text):
+        rect = self.font.get_rect(text)
+        return rect.width, rect.height
+
+    def get_linesize(self):
+        return self.line_height
 
 class ColonyVisualizer:
     """
@@ -27,18 +45,19 @@ class ColonyVisualizer:
         
         # Configurar fuentes de sistema premium
         try:
-            self.font_title = pygame.font.SysFont("Segoe UI", 24, bold=True)
-            self.font_section = pygame.font.SysFont("Segoe UI", 16, bold=True)
-            self.font_body = pygame.font.SysFont("Segoe UI", 13)
-            self.font_hud_lbl = pygame.font.SysFont("Segoe UI", 11, bold=True)
-            self.font_hud_val = pygame.font.SysFont("Segoe UI", 20, bold=True)
+            pygame.freetype.init()
+            self.font_title = FreetypeFont("Segoe UI", 24, bold=True)
+            self.font_section = FreetypeFont("Segoe UI", 16, bold=True)
+            self.font_body = FreetypeFont("Segoe UI", 13)
+            self.font_hud_lbl = FreetypeFont("Segoe UI", 11, bold=True)
+            self.font_hud_val = FreetypeFont("Segoe UI", 20, bold=True)
         except Exception:
             # Fallback en caso de que no existan las fuentes de Segoe
-            self.font_title = pygame.font.Font(None, 32)
-            self.font_section = pygame.font.Font(None, 24)
-            self.font_body = pygame.font.Font(None, 18)
-            self.font_hud_lbl = pygame.font.Font(None, 16)
-            self.font_hud_val = pygame.font.Font(None, 28)
+            self.font_title = FreetypeFont(None, 32)
+            self.font_section = FreetypeFont(None, 24)
+            self.font_body = FreetypeFont(None, 18)
+            self.font_hud_lbl = FreetypeFont(None, 16, bold=True)
+            self.font_hud_val = FreetypeFont(None, 28, bold=True)
             
         # Paleta de Colores Sci-Fi / Bio-Tech Premium
         # Paleta de Colores Sci-Fi / Bio-Tech Premium Softer Matte

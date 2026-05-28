@@ -7,14 +7,8 @@ scipy
 matplotlib
 pygame
 pyyaml
+gradio
 wandb
 pytest
 black
 isort
-pygame_gui>=0.6.0
-
-# Dashboard web interactivo
-fastapi
-uvicorn[standard]
-imageio[ffmpeg]
-pillow
