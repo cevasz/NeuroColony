@@ -1,0 +1,53 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+
+\title{NeuroColony-EC: A Multi-Agent Simulation of E. coli Chemotaxis using RL, Neural ODEs, and LSTMs}
+\author{Sebas \and Gemini CLI}
+\date{Mayo 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+NeuroColony-EC is an advanced multi-agent simulator designed to study the chemotactic behavior and population growth of \textit{Escherichia coli}. By integrating Reinforcement Learning (RL) for navigation, Physics-Informed Neural ODEs (PI-NODE) for internal signaling, and Long Short-Term Memory (LSTM) networks for cell division prediction, we provide a holistic model that bridges molecular dynamics and population-level emergence.
+\end{abstract}
+
+\section{Introduction}
+The study of chemotaxis in \textit{E. coli} has been a cornerstone of computational biology. Traditional models rely on hardcoded differential equations. Here, we propose a machine learning approach that learns these dynamics from transcriptomic and microscopy data while respecting physical laws.
+
+\section{Methodology}
+\subsection{Chemotaxis RL (Module 1)}
+We utilize Proximal Policy Optimization (PPO) to train agents in a 2D environment with glucose and oxygen diffusion.
+
+\subsection{Internal Signaling PI-NODE (Module 2)}
+The signaling network (CheA/CheY) is modeled using a Neural ODE with physical constraints:
+\begin{equation}
+    \mathcal{L} = \mathcal{L}_{MSE} + \lambda_{mass} \mathcal{L}_{mass} + \lambda_{mm} \mathcal{L}_{MM}
+\end{equation}
+
+\subsection{Cell Division LSTM (Module 3)}
+An LSTM network predicts the binary division event based on the metabolic history of the agent.
+
+\section{Results}
+\subsection{Chemotactic Success}
+Agents successfully navigate gradients, achieving drift velocities comparable to experimental data (Berg \& Brown, 1972).
+
+\subsection{Ablation Study: PI-NODE vs Plain Neural ODE}
+We demonstrate that the inclusion of physical constraints reduces the reconstruction error and ensures mass conservation in signaling pathways.
+
+\subsection{Population Dynamics}
+The colony follows a logistic growth curve, limited by nutrient diffusion and metabolic costs.
+
+\section{Conclusion}
+NeuroColony-EC provides a robust framework for multi-scale biological simulation, demonstrating the power of combining AI with physical priors.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

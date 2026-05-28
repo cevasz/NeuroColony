@@ -1,17 +1,20 @@
 import argparse
 import time
 import os
+import sys
 import json
 import numpy as np
+
+# Ensure the project root is on PYTHONPATH so that 'env' and other top-level packages are importable
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if project_root not in sys.path:
+    sys.path.append(project_root)
+
 from env.grid import EnvironmentFields
 
-# Soporte a rutas y módulos relativos
-try:
-    from simulation.colony import Colony
-    from simulation.visualizer import ColonyVisualizer
-except ImportError:
-    from .colony import Colony
-    from .visualizer import ColonyVisualizer
+from simulation.colony import Colony
+from simulation.visualizer import ColonyVisualizer
+
 
 class MockEnvFields:
     """
@@ -50,23 +53,21 @@ class MockEnvFields:
         """Mock no realiza pasos de difusión dinámica."""
         pass
 
+from validation.analyzer import run_full_analysis
+
 def generate_report(runs_dir):
-    """Generador ficticio para las figuras finales de evaluación"""
-    print(f"\n[Post-Processing] Generando reporte final en {runs_dir}...")
-    print(" - Figura 1: Comparativa de trayectorias (Quimiotaxis) generada.")
-    print(" - Figura 2: Distribución KS-Test de Run lengths generada.")
-    print(" - Figura 3: Curva poblacional vs Logística Biológica generada.")
-    print("[OK] Todas las figuras de validación han sido guardadas.")
+    """Generador real para las figuras finales de evaluación"""
+    run_full_analysis(runs_dir)
 
 def main():
     parser = argparse.ArgumentParser(description="NeuroColony-EC: Runner Principal")
     parser.add_argument("--agents", type=int, default=10, help="Número inicial de agentes")
     parser.add_argument("--steps", type=int, default=50000, help="Pasos a simular")
     parser.add_argument("--config", type=str, default="configs/default.yaml", help="Ruta de hiperparámetros")
-    parser.add_argument("--render", type=bool, default=False, help="Habilitar visualización Pygame")
-    parser.add_argument("--save-video", type=bool, default=False, help="Flag para guardar simulación a MP4")
+    parser.add_argument("--render", action="store_true", default=False, help="Habilitar visualización Pygame")
+    parser.add_argument("--save-video", action="store_true", default=False, help="Flag para guardar simulación a MP4")
     parser.add_argument("--model", type=str, default=None, help="Ruta del modelo PPO preentrenado (.zip)")
-    parser.add_argument("--dynamic-env", type=bool, default=True, help="Habilitar el entorno físico de difusión de EDPs real (FDM)")
+    parser.add_argument("--dynamic-env", type=lambda x: x.lower() not in ("false", "0", "no"), default=True, help="Habilitar el entorno físico de difusión de EDPs real (FDM)")
     args = parser.parse_args()
     
     # 1. Configuración de Logging
@@ -128,7 +129,7 @@ def main():
                 else:
                     glucosa_media = 0.0
                     recompensa_media = 0.0
-                n_divisiones = sum([1 for a in colony.agents if a.age < (dt * 105)]) 
+                n_divisiones = colony.total_divisions
                 
                 log_data = {
                     "step": step,

@@ -21,14 +21,19 @@ class PINode(nn.Module):
         self.lambda_nn = lambda_nn
         self.lambda_mm = lambda_mm
 
-    def forward(self, z0, t_span):
+    def forward(self, z0, t_span, method='dopri5'):
         """
-        Integración de la trayectoria con torchdiffeq.
+        Integración de la trayectoria con torchdiffeq (o Euler directo si method='euler').
         z0: tensor de estado inicial.
         t_span: tensor con el rango de tiempo (ej. [0.0, dt]).
         Retorna z_trajectory.
         """
-        z_trajectory = odeint(self.ode_func, z0, t_span, method='dopri5')
+        if method == 'euler':
+            dt = (t_span[1] - t_span[0]).item()
+            z_next = z0 + dt * self.ode_func(0.0, z0)
+            return torch.stack([z0, z_next])
+            
+        z_trajectory = odeint(self.ode_func, z0, t_span, method=method)
         return z_trajectory
 
     def compute_loss(self, z_pred, z_true):

@@ -1,6 +1,6 @@
 torch
 torchdiffeq
-stable-baselines3[extra]
+stable-baselines3
 gymnasium>=0.26
 numpy
 scipy
@@ -11,3 +11,10 @@ wandb
 pytest
 black
 isort
+pygame_gui>=0.6.0
+
+# Dashboard web interactivo
+fastapi
+uvicorn[standard]
+imageio[ffmpeg]
+pillow

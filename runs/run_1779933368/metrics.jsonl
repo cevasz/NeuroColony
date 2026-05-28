@@ -1,0 +1,10 @@
+{"step": 0, "N_agentes": 50, "glucosa_media": 0.0359461674571503, "recompensa_media": -0.5628484371115993, "n_divisiones": 0}
+{"step": 100, "N_agentes": 50, "glucosa_media": 0.3378921211510897, "recompensa_media": -0.5675979856415314, "n_divisiones": 0}
+{"step": 200, "N_agentes": 50, "glucosa_media": 0.4429016613960266, "recompensa_media": -0.5594564705893832, "n_divisiones": 0}
+{"step": 300, "N_agentes": 50, "glucosa_media": 0.5254456064105034, "recompensa_media": -0.5610725032258952, "n_divisiones": 0}
+{"step": 400, "N_agentes": 50, "glucosa_media": 0.5917405080795288, "recompensa_media": -0.5671056379086953, "n_divisiones": 0}
+{"step": 500, "N_agentes": 50, "glucosa_media": 0.6525617951154709, "recompensa_media": -0.5605246675408988, "n_divisiones": 0}
+{"step": 600, "N_agentes": 50, "glucosa_media": 0.7020930409431457, "recompensa_media": -0.563322586417696, "n_divisiones": 0}
+{"step": 700, "N_agentes": 50, "glucosa_media": 0.7442393589019776, "recompensa_media": -0.5651630004864431, "n_divisiones": 0}
+{"step": 800, "N_agentes": 50, "glucosa_media": 0.7787643361091614, "recompensa_media": -0.5690966638298657, "n_divisiones": 0}
+{"step": 900, "N_agentes": 50, "glucosa_media": 0.8116274499893188, "recompensa_media": -0.5662663690600466, "n_divisiones": 0}

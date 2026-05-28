@@ -1,3 +1,5 @@
+import math
+import random
 import torch
 import numpy as np
 from collections import deque
@@ -8,14 +10,19 @@ class Bacterium:
     Entidad ligera que almacena el estado fisiológico y cinemático.
     La inferencia de modelos neuronales se realiza de forma vectorizada a nivel de Colony.
     """
+    _id_counter = 0
+
     def __init__(self, position=(0.0, 0.0)):
         # --- Atributos Fisiológicos y Cinemáticos ---
+        Bacterium._id_counter += 1
+        self.id = Bacterium._id_counter
         self.position = list(position)
-        self.orientation = np.random.uniform(0, 2 * np.pi)
+        self.orientation = random.uniform(0, 2 * math.pi)
         self.age = 0
         self.length = 1.0
         self.energy = 1.0
         self.metabolic_rate = 0.05  # Tasa de consumo base por segundo
+        self.last_action = 0
         
         # --- Vector de estado z para Neural ODE ---
         # [CheY-P, ppGpp, metilación_receptores, energía_ATP]
@@ -30,6 +37,9 @@ class Bacterium:
         self.run_speed = 25.0  # μm/s
 
     def update_kinematics_and_metabolism(self, action, env_fields, dt=0.01):
+        if self.is_dead:
+            return
+        self.last_action = action
         """
         Actualiza el estado cinemático (Run/Tumble), consumo de energía,
         metabolismo y buffer de historial para LSTM basándose en la acción decidida.
@@ -39,11 +49,11 @@ class Bacterium:
         # Cinemática: 0 = Run, 1 = Tumble
         if action == 0:
             # Ejecuta Run (avance recto)
-            self.position[0] += np.cos(self.orientation) * self.run_speed * dt
-            self.position[1] += np.sin(self.orientation) * self.run_speed * dt
+            self.position[0] += math.cos(self.orientation) * self.run_speed * dt
+            self.position[1] += math.sin(self.orientation) * self.run_speed * dt
         else:
             # Ejecuta Tumble (cambio abrupto de orientación aleatorio)
-            self.orientation += np.random.normal(0, np.pi/2) 
+            self.orientation += random.normalvariate(0, math.pi / 2.0)
             
         # Consumo metabólico e impacto ambiental
         nutriente_consumido = env_fields.consume(self.position[0], self.position[1], self.metabolic_rate * dt)
@@ -71,8 +81,8 @@ class Bacterium:
         Genera dos agentes descendientes y reparte biomasa y estado interno.
         """
         # Clonación de posición con jitter espacial gaussiano
-        pos1 = [self.position[0] + np.random.normal(0, 0.5), self.position[1] + np.random.normal(0, 0.5)]
-        pos2 = [self.position[0] + np.random.normal(0, 0.5), self.position[1] + np.random.normal(0, 0.5)]
+        pos1 = [self.position[0] + random.normalvariate(0, 0.5), self.position[1] + random.normalvariate(0, 0.5)]
+        pos2 = [self.position[0] + random.normalvariate(0, 0.5), self.position[1] + random.normalvariate(0, 0.5)]
                 
         hijo1 = Bacterium(position=pos1)
         hijo2 = Bacterium(position=pos2)

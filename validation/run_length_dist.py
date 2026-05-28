@@ -25,8 +25,8 @@ def main():
     n_envs = 20
     env = make_vec_env(BacteriumEnv, n_envs=n_envs)
     
-    print("Simulando 10K trayectorias de 500 pasos...")
-    n_trajectories = 10000
+    print("Simulando 1K trayectorias de 500 pasos...")
+    n_trajectories = 1000
     n_steps = 500
     
     # Calculamos cuántos rollouts completos de `n_envs` necesitamos

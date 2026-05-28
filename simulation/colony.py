@@ -14,6 +14,7 @@ class Colony:
         self.agents = []
         self.env_fields = env_fields
         self.rl_policy = rl_policy
+        self.step_count = 0
         
         # Centralización de modelos neuronales en la colonia (instanciados una sola vez)
         self.neural_ode = PINode(state_dim=4, hidden_dim=64)
@@ -21,6 +22,7 @@ class Colony:
         
         # Poner los modelos en modo de evaluación para desactivar dropout/etc y acelerar
         self.neural_ode.eval()
+        self.total_divisions = 0  # contador total de divisiones
         self.division_model.eval()
         
         # Spawn inicial
@@ -36,28 +38,30 @@ class Colony:
         if len(self.agents) == 0:
             return
             
+        self.step_count += 1
+
         # 1. NEURAL ODE: Integración de la dinámica biológica interna de todos los agentes en batch
         z0 = torch.stack([agent.internal_state for agent in self.agents])  # [N, 4]
         t_span = torch.tensor([0.0, dt], dtype=torch.float32)
         
         with torch.no_grad():
-            z_trajectory = self.neural_ode(z0, t_span)  # [2, N, 4]
+            z_trajectory = self.neural_ode(z0, t_span, method='euler')  # [2, N, 4]
             z_next = z_trajectory[-1]  # [N, 4]
             
         for i, agent in enumerate(self.agents):
             agent.internal_state = z_next[i]
             
         # 2. OBSERVAR Y DECIDIR ACCIONES (RL POLICY)
-        obs_env_list = []
-        for agent in self.agents:
-            obs_env = self.env_fields.get_observation(agent.position[0], agent.position[1])
-            obs_env_list.append(obs_env)
-            
-        obs_env_tensor = torch.tensor(obs_env_list, dtype=torch.float32)  # [N, 4]
-        internal_obs = z_next[:, :2]  # [N, 2]  (CheY-P y ppGpp)
-        full_obs_tensor = torch.cat([obs_env_tensor, internal_obs], dim=-1)  # [N, 6]
-        
         if self.rl_policy is not None:
+            obs_env_list = []
+            for agent in self.agents:
+                obs_env = self.env_fields.get_observation(agent.position[0], agent.position[1])
+                obs_env_list.append(obs_env)
+                
+            obs_env_tensor = torch.tensor(obs_env_list, dtype=torch.float32)  # [N, 4]
+            internal_obs = z_next[:, :2]  # [N, 2]  (CheY-P y ppGpp)
+            full_obs_tensor = torch.cat([obs_env_tensor, internal_obs], dim=-1)  # [N, 6]
+            
             # Detectar el tamaño de observación del modelo cargado
             obs_shape = self.rl_policy.observation_space.shape[0]
             if obs_shape == 4:
@@ -94,22 +98,24 @@ class Colony:
         for i, agent in enumerate(self.agents):
             agent.update_kinematics_and_metabolism(actions[i], self.env_fields, dt)
             
-        # 4. DIVISION CELULAR (LSTM) en bloque para agentes elegibles
-        eligible_agents = [agent for agent in self.agents if not agent.is_dead and len(agent.history) == 60]
-        if len(eligible_agents) > 0:
-            x_seq = torch.tensor([list(agent.history) for agent in eligible_agents], dtype=torch.float32)
-            with torch.no_grad():
-                p_div_batch = self.division_model(x_seq)  # [M, 1]
-                
-            for idx, agent in enumerate(eligible_agents):
-                if p_div_batch[idx].item() > 0.85:
-                    agent.is_divided = True
+        # 4. DIVISION CELULAR (LSTM) en bloque para agentes elegibles - Ejecutada cada 10 pasos para fluidez
+        if self.step_count % 10 == 0:
+            eligible_agents = [agent for agent in self.agents if not agent.is_dead and len(agent.history) == 60]
+            if len(eligible_agents) > 0:
+                x_seq = torch.tensor([list(agent.history) for agent in eligible_agents], dtype=torch.float32)
+                with torch.no_grad():
+                    p_div_batch = self.division_model(x_seq)  # [M, 1]
+                    
+                for idx, agent in enumerate(eligible_agents):
+                    if p_div_batch[idx].item() > 0.85:
+                        agent.is_divided = True
                     
         # 5. GESTIÓN DEL CICLO DE VIDA (Nacimientos y Muertes) - Optimizado O(N)
         new_agents = []
         for agent in self.agents:
             if not agent.is_dead and agent.is_divided:
                 hijos = agent.divide()
+                self.total_divisions += 1
                 new_agents.extend(hijos)
                 
         # Filtrado lineal eficiente en una sola pasada para evitar self.agents.remove O(N^2)

@@ -25,6 +25,7 @@ class DiffusionGrid:
         
         # Inicialización de la rejilla de concentraciones
         self.grid = np.full((self.ny, self.nx), init_val, dtype=np.float32)
+        self._grid_new = np.empty_like(self.grid)
         # Establecer la condición Dirichlet inicial en el borde izquierdo (columna 0)
         self.grid[:, 0] = self.boundary_val
         
@@ -46,9 +47,8 @@ class DiffusionGrid:
         Avanza la ecuación de difusión por un intervalo dt completo de simulación,
         ejecutando internamente n_substeps estables explícitos.
         """
+        coeff = self.D * (self.dt_sub / (self.dx ** 2))
         for _ in range(self.n_substeps):
-            grid_new = self.grid.copy()
-            
             # 1. Calcular el Laplaciano en 2D en los nodos interiores (NumPy vectorizado)
             # nodes interiors: [1:-1, 1:-1]
             laplacian = (
@@ -58,20 +58,23 @@ class DiffusionGrid:
             )
             
             # 2. Actualizar concentraciones interiores usando Euler explícito
-            grid_new[1:-1, 1:-1] = self.grid[1:-1, 1:-1] + self.D * (self.dt_sub / (self.dx ** 2)) * laplacian
+            self._grid_new[1:-1, 1:-1] = self.grid[1:-1, 1:-1] + coeff * laplacian
             
             # 3. Aplicar condiciones de frontera
             # Borde Izquierdo (X=0, columna 0) -> Dirichlet: concentración constante inyectada
-            grid_new[:, 0] = self.boundary_val
+            self._grid_new[:, 0] = self.boundary_val
             
             # Borde Derecho (X=nx-1) -> Neumann: flujo libre nulo (pared impermeable)
-            grid_new[:, -1] = grid_new[:, -2]
+            self._grid_new[:, -1] = self._grid_new[:, -2]
             
             # Borde Superior (Y=0) -> Neumann: flujo libre nulo
-            grid_new[0, :] = grid_new[1, :]
+            self._grid_new[0, :] = self._grid_new[1, :]
             
             # Borde Inferior (Y=ny-1) -> Neumann: flujo libre nulo
-            grid_new[-1, :] = grid_new[-2, :]
+            self._grid_new[-1, :] = self._grid_new[-2, :]
             
-            # 4. Asegurar no-negatividad física e integridad numérica [0.0, 1.0]
-            self.grid = np.clip(grid_new, 0.0, 1.0)
+            # Intercambiar rejillas de origen y destino de forma eficiente sin copiar datos
+            self.grid, self._grid_new = self._grid_new, self.grid
+
+        # 4. Asegurar no-negatividad física e integridad numérica [0.0, 1.0] una sola vez al final
+        np.clip(self.grid, 0.0, 1.0, out=self.grid)

@@ -1,3 +1,4 @@
+import math
 import numpy as np
 from .diffusion import DiffusionGrid
 
@@ -16,6 +17,7 @@ class EnvironmentFields:
         """
         self.ny, self.nx = size
         self.dx = dx
+        self.two_dx = 2.0 * dx
         self.dt = dt
         
         # 1. Rejilla de Glucosa (Difusión lenta, D = 600 μm²/s)
@@ -38,8 +40,19 @@ class EnvironmentFields:
         """
         Mapea coordenadas espaciales reales en μm a índices de la matriz del plato (i, j).
         """
-        j = int(np.clip(x / self.dx, 0, self.nx - 1))
-        i = int(np.clip(y / self.dx, 0, self.ny - 1))
+        # Optimizado utilizando comparación nativa en lugar de np.clip (que agrega gran overhead en escalares)
+        j = int(x / self.dx)
+        if j < 0:
+            j = 0
+        elif j >= self.nx:
+            j = self.nx - 1
+            
+        i = int(y / self.dx)
+        if i < 0:
+            i = 0
+        elif i >= self.ny:
+            i = self.ny - 1
+            
         return i, j
 
     def get_observation(self, x, y):
@@ -59,14 +72,16 @@ class EnvironmentFields:
         im = max(i - 1, 0)
         
         # Gradiente real de glucosa
-        grad_g_x = (self.glucose_grid.grid[i, jp] - self.glucose_grid.grid[i, jm]) / (2.0 * self.dx if jp != jm else 1.0)
-        grad_g_y = (self.glucose_grid.grid[ip, j] - self.glucose_grid.grid[im, j]) / (2.0 * self.dx if ip != im else 1.0)
-        grad_g = float(np.sqrt(grad_g_x**2 + grad_g_y**2))
+        denom_x = self.two_dx if jp != jm else 1.0
+        denom_y = self.two_dx if ip != im else 1.0
+        grad_g_x = (self.glucose_grid.grid[i, jp] - self.glucose_grid.grid[i, jm]) / denom_x
+        grad_g_y = (self.glucose_grid.grid[ip, j] - self.glucose_grid.grid[im, j]) / denom_y
+        grad_g = math.sqrt(grad_g_x**2 + grad_g_y**2)
         
         # Gradiente real de oxígeno
-        grad_o_x = (self.oxygen_grid.grid[i, jp] - self.oxygen_grid.grid[i, jm]) / (2.0 * self.dx if jp != jm else 1.0)
-        grad_o_y = (self.oxygen_grid.grid[ip, j] - self.oxygen_grid.grid[im, j]) / (2.0 * self.dx if ip != im else 1.0)
-        grad_o = float(np.sqrt(grad_o_x**2 + grad_o_y**2))
+        grad_o_x = (self.oxygen_grid.grid[i, jp] - self.oxygen_grid.grid[i, jm]) / denom_x
+        grad_o_y = (self.oxygen_grid.grid[ip, j] - self.oxygen_grid.grid[im, j]) / denom_y
+        grad_o = math.sqrt(grad_o_x**2 + grad_o_y**2)
         
         return [glucose, grad_g, oxygen, grad_o]
 
