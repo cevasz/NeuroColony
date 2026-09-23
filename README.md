@@ -52,12 +52,13 @@ El proyecto está dividido en tres módulos principales de Machine Learning, gob
 neurocolony-ec/
 ├── agents/              # Entidad Bacterium (acopla RL + ODE + LSTM)
 ├── configs/             # Hiperparámetros biológicos (default.yaml)
-├── data/                # Datasets externos (GEO GSE4513, Taheri 2015)
-├── env/                 # Entorno de EDP y Gym Wrapper
+├── env/                 # Difusión FDM de EDPs, grilla y Gym wrapper
+├── models/              # Política PPO entrenada (ppo_chemotaxis_final.zip)
 ├── modules/             # Implementaciones de ML
 │   ├── lstm_division/   # Predicción de división
 │   ├── neural_ode/      # Dinámica CheA/CheY
 │   └── rl_agent/        # Políticas de Quimiotaxis
+├── portfolio_deployment/# Visor web autocontenido (index.html) y sus generadores
 ├── simulation/          # Bucle principal y renderizado Pygame
 ├── tests/               # Pruebas unitarias y de integración
 └── validation/          # Scripts de validación estadística vs Biología
@@ -89,14 +90,58 @@ Se recomienda el uso de `conda` o un entorno virtual (`venv`/`uv`) para manejar 
 
 ---
 
-##  Uso Rápido (En desarrollo)
+##  Uso
 
-Todos los parámetros físicos y biológicos están centralizados. Puedes modificarlos en `configs/default.yaml`.
+Todos los parámetros físicos y biológicos están centralizados en `configs/default.yaml`.
 
-Para iniciar la simulación visual (próximamente):
 ```bash
-python -m simulation.runner --agents 50 --steps 100000 --render True
+# Colonia con la política PPO entrenada y visualización Pygame
+python -m simulation.runner --agents 50 --steps 100000 --render true \
+    --model models/ppo_chemotaxis_final.zip
+
+# Sin ventana, solo métricas (se guardan en runs/<id>/metrics.jsonl)
+python -m simulation.runner --agents 10 --steps 50000
+
+# Pruebas
+pytest tests/
 ```
+
+| Opción | Por defecto | |
+|---|---|---|
+| `--agents` | 10 | Bacterias iniciales |
+| `--steps` | 50000 | Pasos de simulación |
+| `--render` | false | Ventana Pygame |
+| `--model` | — | Política PPO preentrenada (`.zip`) |
+| `--dynamic-env` | true | Difusión de nutrientes con EDPs reales (FDM) |
+| `--save-video` | false | Exporta la simulación a MP4 |
+
+### Visor web
+
+`portfolio_deployment/index.html` es un visor autocontenido: se abre directamente en
+el navegador, sin servidor. Tiene dos vistas:
+
+- **Colonia:** el plato de 100×100 µm con el campo de glucosa y dos escenarios que se
+  pueden alternar, *quimiotaxis PPO* (la colonia sube el gradiente y prolifera) y
+  *colapso aleatorio* (sin quimiotaxis la población se extingue).
+- **Célula:** un corte esquemático animado con la telemetría interna CheA/CheY.
+
+Instrucciones para publicarlo en Hugging Face Spaces: [`portfolio_deployment/DEPLOY.md`](portfolio_deployment/DEPLOY.md).
+
+---
+
+##  Validación frente a datos experimentales
+
+`validation/run_length_dist.py` compara la duración de los *runs* del agente con la
+distribución exponencial medida por Berg & Brown (1972, μ = 0,86 s).
+
+<div align="center">
+<img src="validation/results/run_length_histogram.png" alt="Distribución de run lengths: agente RL frente a Berg & Brown" width="640">
+</div>
+
+**Resultado actual:** la política PPO sube el gradiente, pero sus *runs* se concentran
+en torno a 1,4 s en lugar de seguir la exponencial biológica. Aprendió una estrategia
+eficaz, pero no la que usa la bacteria real. El siguiente paso es añadir a la
+recompensa un término de verosimilitud frente a esa distribución.
 
 ---
 
