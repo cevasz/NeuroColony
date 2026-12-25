@@ -118,6 +118,7 @@ def main():
         
     start_time = time.time()
     
+    extinct = False
     # 3. Bucle Principal de Simulación
     with open(metrics_path, "w") as f_metrics:
         for step in range(args.steps):
@@ -175,6 +176,7 @@ def main():
             # Condición de extinción
             if colony.get_population_stats()["N"] == 0:
                 print("[FIN] Colonia extinguida. Deteniendo simulación.")
+                extinct = True
                 break
 
     end_time = time.time()
@@ -185,6 +187,9 @@ def main():
         
     # 4. Generación de artefactos analíticos
     generate_report(run_dir)
+    
+    if extinct:
+        sys.exit(10)
 
 if __name__ == "__main__":
     main()
