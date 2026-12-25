@@ -87,3 +87,6 @@ data/taheri_2015/*
 
 # Weights & Biases
 wandb/
+
+# Salidas de simulación
+runs/

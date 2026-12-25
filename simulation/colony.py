@@ -28,6 +28,9 @@ class Colony:
                 print(f"[Colony] Modelo de división celular LSTM cargado con éxito desde {lstm_path}")
             except Exception as e:
                 print(f"[Colony] Advertencia al cargar {lstm_path}: {e}. Usando inicialización estocástica.")
+        else:
+            print(f"[Colony] Sin {lstm_path}: la LSTM usa pesos aleatorios y sus divisiones no son una predicción. "
+                  "Entrénala con: python -m modules.lstm_division.trainer")
         
         # Poner los modelos en modo de evaluación para desactivar dropout/etc y acelerar
         self.neural_ode.eval()
@@ -88,11 +91,7 @@ class Colony:
                 # El modelo preentrenado PPO (Fase 1) espera [pos_x, pos_y, grad_x, grad_y]
                 obs_rl_list = []
                 for agent in self.agents:
-                    # Gradiente ficticio hacia el centro (50, 50) como en MockEnvFields
-                    grad = np.array([50.0 - agent.position[0], 50.0 - agent.position[1]])
-                    norm = np.linalg.norm(grad)
-                    if norm > 0:
-                        grad = grad / norm
+                    grad = self.env_fields.glucose_direction(*agent.position)
                     obs_rl_list.append([agent.position[0], agent.position[1], grad[0], grad[1]])
                 full_obs_np = np.array(obs_rl_list, dtype=np.float32)
                 actions_raw, _ = self.rl_policy.predict(full_obs_np, deterministic=True)

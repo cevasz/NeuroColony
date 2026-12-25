@@ -102,8 +102,14 @@ python -m simulation.runner --agents 50 --steps 100000 --render true \
 # Sin ventana, solo métricas (se guardan en runs/<id>/metrics.jsonl)
 python -m simulation.runner --agents 10 --steps 50000
 
+# Entrenar el modelo de división celular
+python -m modules.lstm_division.trainer
+
+# Repetir la validación estadística
+python -m validation.run_length_dist
+
 # Pruebas
-pytest tests/
+python -m pytest tests/
 ```
 
 | Opción | Por defecto | |
@@ -138,10 +144,21 @@ distribución exponencial medida por Berg & Brown (1972, μ = 0,86 s).
 <img src="validation/results/run_length_histogram.png" alt="Distribución de run lengths: agente RL frente a Berg & Brown" width="640">
 </div>
 
-**Resultado actual:** la política PPO sube el gradiente, pero sus *runs* se concentran
-en torno a 1,4 s en lugar de seguir la exponencial biológica. Aprendió una estrategia
-eficaz, pero no la que usa la bacteria real. El siguiente paso es añadir a la
-recompensa un término de verosimilitud frente a esa distribución.
+**Resultado actual: el agente no reproduce la distribución biológica.** Sobre 24.836 *runs*
+completos (200 trayectorias), la mediana es de 1,44 s y la media de 2,68 s, frente a los
+0,86 s medidos; KS = 0,79, p ≈ 0. La política elige casi siempre la misma duración, así que
+sus *runs* son múltiplos de 1,44 s en lugar de seguir una exponencial. El siguiente paso es
+añadir a la recompensa un término de verosimilitud frente a esa distribución.
+
+## Alcance y limitaciones
+
+- La política se entrenó en un entorno simplificado, donde cada *run* avanza ya en la
+  dirección del gradiente. En la colonia recibe el gradiente real de glucosa, pero no la
+  orientación de la bacteria: ahí solo regula cuándo girar.
+- Los pesos de la LSTM y de la Neural ODE no están en el repositorio. Sin entrenarlos, la
+  colonia los usa con valores aleatorios (y lo avisa al arrancar).
+- La Neural ODE y la LSTM se entrenan con datos sintéticos calibrados con la bibliografía,
+  no con mediciones directas.
 
 ---
 

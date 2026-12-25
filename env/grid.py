@@ -70,6 +70,17 @@ class EnvironmentFields:
         
         return [glucose, grad_g, oxygen, grad_o]
 
+    def glucose_direction(self, x, y):
+        """Vector unitario (gx, gy) hacia donde aumenta la glucosa; ceros si el campo es plano."""
+        i, j = self._map_coords(x, y)
+        g = self.glucose_grid.grid
+        grad = np.array([
+            g[i, min(j + 1, self.nx - 1)] - g[i, max(j - 1, 0)],
+            g[min(i + 1, self.ny - 1), j] - g[max(i - 1, 0), j],
+        ], dtype=float)
+        norm = np.linalg.norm(grad)
+        return grad / norm if norm > 0 else grad
+
     def consume(self, x, y, amount, field="glucose"):
         """
         Aplica el consumo localizado de biomasa de una bacteria sobre la celda (x, y),

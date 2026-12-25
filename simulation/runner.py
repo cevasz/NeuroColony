@@ -41,6 +41,11 @@ class MockEnvFields:
         
         return [glucose, grad_g, 1.0, 0.0]
         
+    def glucose_direction(self, x, y):
+        grad = self.center - np.array([x, y])
+        norm = np.linalg.norm(grad)
+        return grad / norm if norm > 0 else grad
+
     def consume(self, x, y, amount):
         if self.nutrients <= 0.0:
             return 0.0
@@ -54,14 +59,6 @@ class MockEnvFields:
     def step(self):
         """Mock no realiza pasos de difusión dinámica."""
         pass
-
-def generate_report(runs_dir):
-    """Generador ficticio para las figuras finales de evaluación"""
-    print(f"\n[Post-Processing] Generando reporte final en {runs_dir}...")
-    print(" - Figura 1: Comparativa de trayectorias (Quimiotaxis) generada.")
-    print(" - Figura 2: Distribución KS-Test de Run lengths generada.")
-    print(" - Figura 3: Curva poblacional vs Logística Biológica generada.")
-    print("[OK] Todas las figuras de validación han sido guardadas.")
 
 def str2bool(v):
     if isinstance(v, bool):
@@ -166,7 +163,7 @@ def main():
                     "recompensa_media": recompensa_media,
                     "n_divisiones": n_divisiones,
                     "agentes_pos": [[a.position[0], a.position[1], float(a.energy), int(a.last_action), list(a.pos_history)] for a in colony.agents],
-                    "campo_glucosa": env_fields.glucose.tolist() if hasattr(env_fields, "glucose") else None
+                    "campo_glucosa": env_fields.glucose_grid.grid.round(4).tolist() if hasattr(env_fields, "glucose_grid") else None
                 }
                 f_metrics.write(json.dumps(log_data) + "\n")
                 
@@ -180,13 +177,11 @@ def main():
                 break
 
     end_time = time.time()
-    print(f"\nSimulación de {args.steps} pasos completada en {end_time - start_time:.2f} segundos.")
+    print(f"\nSimulación de {step + 1} pasos completada en {end_time - start_time:.2f} segundos.")
     
     if visualizer:
         visualizer.close()
-        
-    # 4. Generación de artefactos analíticos
-    generate_report(run_dir)
+    print(f"Métricas guardadas en {metrics_path}")
 
 if __name__ == "__main__":
     main()

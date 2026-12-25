@@ -1,10 +1,9 @@
 {
-    "n_samples": 2407929,
-    "mean_run_duration_RL": 1.3885151147842407,
+    "n_runs": 24836,
+    "mean_run_duration_RL": 2.676615349628016,
+    "median_run_duration_RL": 1.4404020309448242,
     "mean_run_duration_Bio": 0.86,
-    "ks_statistic": 0.7914023074831222,
+    "ks_statistic": 0.7914048230610902,
     "ks_p_value": 0.0,
-    "chi_empirical": 244.98785242572578,
-    "chi_biological": 210.0,
     "success": false
 }
